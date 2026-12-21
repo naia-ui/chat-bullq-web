@@ -19,6 +19,7 @@ import {
   Mail,
   X,
   Trash2,
+  Ban,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { tagsService, type Tag } from '@/features/settings/services/tags.service';
@@ -29,6 +30,7 @@ import { inboxService } from '../services/inbox.service';
 import type { Conversation } from '../services/inbox.service';
 import { RenameConversationDialog } from './rename-conversation-dialog';
 import { DeleteConversationDialog } from './delete-conversation-dialog';
+import { BlockContactDialog } from './block-contact-dialog';
 import { useAuthStore } from '@/stores/auth-store';
 
 type Target = 'conversation' | 'contact';
@@ -40,7 +42,7 @@ interface ConversationContextMenuProps {
 }
 
 const MENU_WIDTH = 224;
-const MENU_MAX_HEIGHT = 360;
+const MENU_MAX_HEIGHT = 390;
 
 export function ConversationContextMenu({
   conversation,
@@ -58,6 +60,7 @@ export function ConversationContextMenu({
   const [markingUnread, setMarkingUnread] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [blockOpen, setBlockOpen] = useState(false);
   const isArchived = (conversation as any).isArchived === true;
   const alreadyUnread = (conversation.unreadCount ?? 0) > 0;
   const organizations = useAuthStore((s) => s.organizations);
@@ -371,6 +374,15 @@ export function ConversationContextMenu({
           {canDelete && (
             <>
               <div className="mx-2 my-1 border-t border-zinc-100 dark:border-zinc-800" />
+              {!conversation.isGroup && (
+                <button
+                  onClick={() => setBlockOpen(true)}
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+                >
+                  <Ban className="h-3.5 w-3.5 shrink-0" />
+                  <span className="flex-1">Bloquear contato</span>
+                </button>
+              )}
               <button
                 onClick={() => setDeleteOpen(true)}
                 className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
@@ -558,6 +570,14 @@ export function ConversationContextMenu({
         open={renameOpen}
         onClose={() => {
           setRenameOpen(false);
+          onClose();
+        }}
+      />
+      <BlockContactDialog
+        conversation={conversation}
+        open={blockOpen}
+        onClose={() => {
+          setBlockOpen(false);
           onClose();
         }}
       />
