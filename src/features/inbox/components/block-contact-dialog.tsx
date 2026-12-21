@@ -5,22 +5,21 @@ import { X, Loader2, Ban } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { contactsService } from '@/features/contacts/services/contacts.service';
-import type { Conversation } from '../services/inbox.service';
 
 interface Props {
-  conversation: Conversation;
+  contact: { id: string; name: string | null; phone: string | null };
   open: boolean;
   onClose: () => void;
 }
 
-export function BlockContactDialog({ conversation, open, onClose }: Props) {
+export function BlockContactDialog({ contact, open, onClose }: Props) {
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [confirmClient, setConfirmClient] = useState(false);
   const [blocking, setBlocking] = useState(false);
 
-  const contactId = conversation.contact.id;
-  const name = conversation.contact.name || conversation.contact.phone || 'este contato';
+  const contactId = contact.id;
+  const name = contact.name || contact.phone || 'este contato';
 
   const { data: info, isLoading, isError } = useQuery({
     queryKey: ['contact-block-info', contactId],
@@ -72,6 +71,7 @@ export function BlockContactDialog({ conversation, open, onClose }: Props) {
       }
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
       queryClient.invalidateQueries({ queryKey: ['blocked-contacts'] });
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
       onClose();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Erro ao bloquear contato');
@@ -114,8 +114,8 @@ export function BlockContactDialog({ conversation, open, onClose }: Props) {
         <div className="space-y-3 px-4 py-4">
           <p className="text-[13px] text-zinc-700 dark:text-zinc-300">
             <strong>{name}</strong> não poderá mais escrever para o escritório, e
-            ninguém poderá responder por aqui. A conversa vai para os arquivados
-            com todo o histórico. Dá para desbloquear em Configurações › Bloqueados.
+            ninguém poderá responder por aqui. Se houver conversa, ela vai para os
+            arquivados com todo o histórico. Dá para desbloquear em Configurações › Bloqueados.
           </p>
 
           {isLoading && (

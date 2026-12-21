@@ -8,6 +8,7 @@ export interface Contact {
   avatarUrl: string | null;
   notes: string | null;
   metadata: Record<string, any>;
+  blockedAt: string | null;
   channels: { id: string; channelId: string; externalId: string; channel: { id: string; type: string; name: string } }[];
   tags: { tag: { id: string; name: string; color: string } }[];
   conversations?: any[];

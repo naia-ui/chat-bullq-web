@@ -27,6 +27,7 @@ export default function BlockedContactsPage() {
       await action();
       queryClient.invalidateQueries({ queryKey: ['blocked-contacts'] });
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Não foi possível concluir');
     } finally {
@@ -56,7 +57,7 @@ export default function BlockedContactsPage() {
       </h2>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
         Não conseguem escrever para o escritório nem acionam a IA. Para bloquear,
-        clique com o botão direito na conversa.
+        clique com o botão direito na conversa ou use o botão em Contatos.
       </p>
 
       <div className="mt-6 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">

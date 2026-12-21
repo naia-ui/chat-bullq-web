@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { Search, Users, MessageSquare, ExternalLink } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { Search, Users, MessageSquare, Ban } from 'lucide-react';
 import { contactsService, type Contact } from '@/features/contacts/services/contacts.service';
+import { BlockContactDialog } from '@/features/inbox/components/block-contact-dialog';
 import { useOrgId } from '@/hooks/use-org-query-key';
+import { useAuthStore } from '@/stores/auth-store';
 import { ZappfyIcon, MetaIcon, InstagramIcon, GmailIcon } from '@/components/ui/icons';
 
 const channelIcons: Record<string, React.ElementType> = {
@@ -18,7 +20,13 @@ const channelIcons: Record<string, React.ElementType> = {
 export default function ContactsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [blocking, setBlocking] = useState<Contact | null>(null);
   const orgId = useOrgId();
+  const currentRole = useAuthStore(
+    (s) => s.organizations.find((o) => o.id === s.activeOrgId)?.role,
+  );
+  // Mesma regra da API: só OWNER e ADMIN bloqueiam.
+  const canBlock = currentRole === 'OWNER' || currentRole === 'ADMIN';
 
   const { data, isLoading } = useQuery({
     queryKey: ['contacts', orgId, search, page],
@@ -60,11 +68,14 @@ export default function ContactsPage() {
         <table className="w-full min-w-[700px] table-fixed shrink-0">
           <thead>
             <tr className="border-b border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/50">
-              <th className="w-[30%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Contato</th>
-              <th className="w-[20%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Telefone</th>
-              <th className="w-[20%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Canais</th>
-              <th className="w-[20%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Tags</th>
+              <th className="w-[25%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Contato</th>
+              <th className="w-[22%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Telefone</th>
+              <th className="w-[16%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Canais</th>
+              <th className="w-[14%] px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-500">Tags</th>
               <th className="w-[10%] px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-zinc-500">Conversas</th>
+              {canBlock && (
+                <th className="w-[13%] px-4 py-3"><span className="sr-only">Bloqueio</span></th>
+              )}
             </tr>
           </thead>
         </table>
@@ -73,11 +84,12 @@ export default function ContactsPage() {
         <div className="flex-1 overflow-y-auto min-h-0">
           <table className="w-full min-w-[700px] table-fixed">
             <colgroup>
-              <col className="w-[30%]" />
-              <col className="w-[20%]" />
-              <col className="w-[20%]" />
-              <col className="w-[20%]" />
+              <col className="w-[25%]" />
+              <col className="w-[22%]" />
+              <col className="w-[16%]" />
+              <col className="w-[14%]" />
               <col className="w-[10%]" />
+              {canBlock && <col className="w-[13%]" />}
             </colgroup>
             <tbody>
               {isLoading ? (
@@ -88,11 +100,12 @@ export default function ContactsPage() {
                     <td className="px-4 py-3"><div className="h-4 w-16 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800" /></td>
                     <td className="px-4 py-3"><div className="h-4 w-20 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800" /></td>
                     <td className="px-4 py-3"><div className="h-4 w-8 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800" /></td>
+                    {canBlock && <td className="px-4 py-3" />}
                   </tr>
                 ))
               ) : contacts.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center">
+                  <td colSpan={canBlock ? 6 : 5} className="px-4 py-16 text-center">
                     <Users className="mx-auto h-10 w-10 text-zinc-200 dark:text-zinc-700" />
                     <p className="mt-3 text-sm text-zinc-500">Nenhum contato encontrado</p>
                   </td>
@@ -147,6 +160,31 @@ export default function ContactsPage() {
                     <td className="px-4 py-3 text-center text-sm text-zinc-600 dark:text-zinc-400">
                       {contact._count?.conversations || 0}
                     </td>
+                    {canBlock && (
+                      <td className="px-2 py-3 text-right">
+                        {contact.blockedAt ? (
+                          <Link
+                            href="/settings/blocked"
+                            className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                          >
+                            Bloqueado
+                          </Link>
+                        ) : (
+                          // Grupo não pode ser bloqueado no WhatsApp.
+                          !contact.channels.some((ch) => ch.externalId.endsWith('@g.us')) && (
+                            <button
+                              type="button"
+                              onClick={() => setBlocking(contact)}
+                              aria-label={`Bloquear ${contact.name || contact.phone || 'contato'}`}
+                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-red-50 hover:text-red-600 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                            >
+                              <Ban className="h-3.5 w-3.5" />
+                              Bloquear
+                            </button>
+                          )
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -180,6 +218,9 @@ export default function ContactsPage() {
           </div>
         )}
       </div>
+      {blocking && (
+        <BlockContactDialog contact={blocking} open onClose={() => setBlocking(null)} />
+      )}
     </div>
   );
 }

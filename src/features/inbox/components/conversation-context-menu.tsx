@@ -574,7 +574,7 @@ export function ConversationContextMenu({
         }}
       />
       <BlockContactDialog
-        conversation={conversation}
+        contact={conversation.contact}
         open={blockOpen}
         onClose={() => {
           setBlockOpen(false);
